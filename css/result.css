@@ -1,0 +1,42 @@
+/* ===== Result ===== */
+.screen--result { display: grid; gap: 24px; }
+.result__head { display: grid; gap: 10px; justify-items: center; text-align: center; position: relative; }
+.result__head .quiz__home { justify-self: start; }
+.result__title { font-family: var(--f-pixel); font-size: clamp(18px, 5vw, 32px); text-shadow: 4px 4px 0 var(--purple); }
+
+.result__layout { display: grid; gap: 28px; justify-items: center; }
+@media (min-width: 880px) {
+  .result__layout { grid-template-columns: minmax(0, 440px) minmax(0, 420px); justify-content: center; align-items: start; }
+}
+
+.card-frame {
+  width: min(100%, 440px);
+  padding: 8px; background: #000;
+  box-shadow: 0 0 0 4px var(--green), 12px 12px 0 4px #000;
+}
+.card-preview { display: block; width: 100%; height: auto; aspect-ratio: 1080 / 1920; background: var(--bg); }
+
+.result__panel { width: min(100%, 420px); display: grid; gap: 14px; }
+.identity-list { list-style: none; margin: 0 0 6px; padding: 0; display: grid; gap: 10px; }
+.identity { display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: var(--bg-2); box-shadow: 0 0 0 3px #000, inset 4px 0 0 var(--turquoise); }
+.identity[data-quiz="developer"] { box-shadow: 0 0 0 3px #000, inset 4px 0 0 var(--purple); }
+.identity canvas { width: 64px; height: 64px; flex: none; }
+.identity span { display: grid; gap: 4px; font-family: var(--f-pixel); font-size: 11px; line-height: 1.4; }
+.identity small { font-family: var(--f-term); font-size: 1.1rem; color: var(--muted); }
+
+.px-label { font-family: var(--f-pixel-sans); font-weight: 700; font-size: 15px; letter-spacing: 1px; color: var(--green); margin-top: 6px; }
+.px-input {
+  width: 100%; min-height: 50px; padding: 10px 14px;
+  font-family: var(--f-term); font-size: 1.6rem; color: var(--white);
+  background: #0c0c0c; border: 0; border-radius: 0;
+  box-shadow: 0 0 0 4px var(--bg-3);
+}
+.px-input:focus { outline: none; box-shadow: 0 0 0 4px var(--turquoise); }
+
+.status { min-height: 1.6em; font-family: var(--f-term); font-size: 1.35rem; color: var(--turquoise); }
+.result__panel .link-btn { justify-self: start; }
+
+@media (max-width: 380px) {
+  .px-btn { font-size: 10px; padding: 12px 14px; }
+  .px-btn--tr { font-size: 15px; }
+}

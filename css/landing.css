@@ -1,0 +1,54 @@
+/* ===== Landing ===== */
+.screen--landing {
+  position: relative;
+  display: grid; justify-items: center; gap: 28px;
+  padding-top: clamp(24px, 6vh, 64px);
+  text-align: center;
+  min-height: calc(100dvh - 56px);
+  overflow: hidden;
+}
+.landing__head { display: grid; gap: 16px; justify-items: center; position: relative; z-index: 1; }
+.logo { display: grid; gap: 10px; line-height: 1; }
+.logo__top {
+  font-family: var(--f-pixel); font-size: clamp(30px, 9vw, 72px); color: var(--white);
+  text-shadow: 4px 4px 0 var(--purple), 8px 8px 0 #000;
+}
+.logo__year {
+  font-family: var(--f-pixel); font-size: clamp(26px, 7.5vw, 60px); color: var(--green);
+  text-shadow: 4px 4px 0 var(--orange), 8px 8px 0 #000;
+}
+.slogan { font-family: var(--f-pixel-sans); font-weight: 700; font-size: clamp(18px, 3.6vw, 28px); letter-spacing: 3px; color: var(--turquoise); }
+
+.hero { position: relative; z-index: 1; display: flex; align-items: flex-end; justify-content: center; gap: clamp(8px, 4vw, 48px); }
+.hero__char { margin: 0; display: grid; justify-items: center; gap: 8px; }
+.hero__char canvas { width: clamp(150px, 34vw, 240px); height: auto; filter: drop-shadow(0 8px 0 rgba(0,0,0,0.6)); }
+.hero__char--player canvas { animation: bob 2.2s steps(4) infinite; }
+.hero__char--dev canvas { animation: bob 2.2s steps(4) 1.1s infinite; }
+.hero__char figcaption { font-family: var(--f-pixel); font-size: 10px; padding: 6px 10px; color: var(--ink); background: var(--turquoise); }
+.hero__char--dev figcaption { background: var(--purple); color: var(--white); }
+.hero__vs { font-family: var(--f-pixel); font-size: clamp(18px, 4vw, 28px); color: var(--orange); align-self: center; }
+@keyframes bob { 50% { transform: translateY(-8px); } }
+
+.landing__cta { position: relative; z-index: 1; display: grid; gap: 16px; justify-items: center; }
+.question { font-family: var(--f-term); font-size: clamp(1.7rem, 5vw, 2.4rem); line-height: 1.1; color: var(--white); }
+
+.ground {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 56px; z-index: 0;
+  background:
+    linear-gradient(var(--green) 0 8px, transparent 8px) 0 0 / 100% 100%,
+    repeating-linear-gradient(90deg, #2d4a1f 0 24px, #26401a 24px 48px);
+  opacity: 0.55;
+}
+
+/* decorative floating pixel objects (pure CSS) */
+.landing__sky { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
+.deco { position: absolute; width: 8px; height: 8px; animation: float 4s steps(4) infinite; }
+.deco--coin { top: 14%; left: 8%; background: #ffcf4d; box-shadow: 8px 0 #ffcf4d, 0 8px #ffcf4d, 8px 8px #c98f1d; }
+.deco--star { top: 22%; right: 10%; background: var(--green); box-shadow: 8px 0 var(--green), -8px 0 var(--green), 0 8px var(--green), 0 -8px var(--green); animation-delay: 1s; }
+.deco--heart { top: 58%; left: 6%; background: #e0524a; box-shadow: 8px 0 #e0524a, 16px 0 #e0524a, 8px 8px #e0524a, -8px -8px #e0524a, 24px -8px #e0524a, 0 -8px #e0524a, 16px -8px #e0524a; animation-delay: 2s; }
+.deco--gem { top: 62%; right: 8%; background: var(--turquoise); box-shadow: 8px 8px var(--turquoise), -8px 8px var(--turquoise), 0 16px var(--turquoise), 0 8px #fff; animation-delay: 3s; }
+@keyframes float { 50% { transform: translateY(-10px); } }
+
+@media (max-width: 420px) {
+  .deco { display: none; }
+}

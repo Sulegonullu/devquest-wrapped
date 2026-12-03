@@ -1,0 +1,16 @@
+{
+  "name": "devquest-wrapped",
+  "version": "1.0.0",
+  "private": true,
+  "description": "DevQuest Wrapped 2026 — pixel art player & developer identity quiz with a shareable 1080x1920 result card.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test tests/",
+    "sprites": "node tools/preview-sprites.js"
+  }
+}
