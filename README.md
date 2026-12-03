@@ -15,15 +15,27 @@ bu yüzden `npm install` gerekmez.
 git clone <repo-url> devquest-wrapped
 cd devquest-wrapped
 npm start          # http://localhost:5173  (port değiştirmek için: $env:PORT=8080; npm start)
-npm test           # 44 birim + güvenlik testi
+npm test           # 46 birim + güvenlik testi
 npm run sprites    # karakter PNG'lerini assets/characters/ altına yeniden üretir
 ```
 
 macOS / Linux'ta port değiştirmek için: `PORT=8080 npm start`.
 
-Statik bir hostinge (Netlify, Cloudflare Pages vb.) olduğu gibi yüklenebilir: build adımı yoktur.
-`_headers` dosyası güvenlik başlıklarını bu platformlarda uygular. Uygulama ES modülleri kullandığı için
-`index.html`'i doğrudan `file://` ile açmak yerine bir HTTP sunucusu üzerinden açın.
+Uygulama ES modülleri kullandığı için `index.html`'i doğrudan `file://` ile açmak yerine bir HTTP sunucusu
+üzerinden açın.
+
+### Yayınlama
+
+Build adımı yoktur; klasör olduğu gibi statik bir hostinge yüklenebilir.
+
+- **Önerilen: Netlify veya Cloudflare Pages.** `_headers` dosyasındaki güvenlik başlıklarını (CSP, `frame-ancestors`,
+  `X-Frame-Options`, HSTS vb.) otomatik uygular. Siteyi yalnızca HTTPS üzerinden yayınlayın.
+- **GitHub Pages gibi özel başlık desteklemeyen hostlar:** `index.html` içindeki `<meta>` CSP yine çalışır,
+  ancak tarayıcılar `frame-ancestors`, `X-Frame-Options` ve HSTS'yi meta etiketinden kabul etmez. Bu durumda
+  sayfa başka bir siteye `<iframe>` ile gömülebilir. Uygulamada hesap veya hassas işlem olmadığı için risk
+  düşüktür, ama mümkünse başlık destekleyen bir host veya önünde bir CDN kullanın.
+- **`server.js` üretim sunucusu değildir.** Yalnızca `127.0.0.1`'i dinleyen bir geliştirme sunucusudur;
+  hız sınırlama, önbellekleme ve HTTPS içermez. İnternete açmayın.
 
 ## Özellikler
 
@@ -73,8 +85,8 @@ kombinasyonunu dener: 6 kişiliğin hepsi erişilebilir ve dağılım dengeli.
 |---|---|---|
 | XSS | Tüm metin `textContent` / canvas `fillText` ile; `innerHTML`, `eval`, `new Function`, `document.write` yok | statik test + tarayıcıda payload denemesi |
 | Trusted Types | CSP `require-trusted-types-for 'script'; trusted-types 'none'` | tarayıcıda `innerHTML` ataması engellendi |
-| CSP | `default-src 'self'`, inline script/style yok, `object-src 'none'`, `base-uri 'none'`, `frame-ancestors 'none'` | `index.html` meta + sunucu başlığı + `_headers` testleri |
-| HTTP başlıkları | nosniff, X-Frame-Options DENY, Referrer-Policy no-referrer, Permissions-Policy, COOP, CORP | sunucu testi |
+| CSP | `default-src 'self'`, inline script/style yok, `img-src 'self'`, `connect-src 'none'` (uygulama hiçbir ağ isteği yapamaz), `object-src 'none'`, `base-uri 'none'`, `frame-ancestors 'none'` | `index.html` meta + sunucu başlığı + `_headers` testleri |
+| HTTP başlıkları | nosniff, X-Frame-Options DENY, Referrer-Policy no-referrer, Permissions-Policy, COOP, CORP; `_headers` ayrıca HSTS | sunucu + `_headers` testi |
 | Girdi doğrulama | İsim beyaz listesi (harf/rakam/boşluk/`_.-`, en fazla 16), cevaplar soru listesine karşı doğrulanır | XSS payload, prototype pollution testleri |
 | Depolama manipülasyonu | Boyut limiti, JSON + şema kontrolü, her cevap yeniden doğrulanır, geçersizler atılır | birim test + tarayıcı testi |
 | Hatalı URL | Bilinmeyen hash rotaları ana sayfaya; eksik testle `#/result` ilgili ankete yönlendirir | tarayıcı testi |
@@ -84,7 +96,7 @@ kombinasyonunu dener: 6 kişiliğin hepsi erişilebilir ve dağılım dengeli.
 
 ## Test sonuçları
 
-**Otomatik (`npm test`, Node test runner): 44/44 geçti.**
+**Otomatik (`npm test`, Node test runner): 46/46 geçti.**
 `tests/scoring.test.js`, `data.test.js`, `storage-sanitize.test.js`, `card-layout.test.js`, `security.test.js`.
 
 **Tarayıcıda yapılan kontroller (Chromium, 2026-12-03):**

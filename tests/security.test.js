@@ -107,3 +107,19 @@ test('only GET/HEAD are allowed', async () => {
   for (const m of ['POST', 'PUT', 'DELETE']) assert.equal((await get('/', m)).status, 405);
   assert.equal((await get('/', 'HEAD')).status, 200);
 });
+
+test('CSP is minimal and identical everywhere (meta = server minus header-only directives)', () => {
+  const meta = /http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(read('index.html'))[1];
+  const headerOnly = (d) => d.startsWith('frame-ancestors');
+  assert.equal(meta, CSP.split('; ').filter((d) => !headerOnly(d)).join('; '));
+  const directives = Object.fromEntries(CSP.split('; ').map((d) => [d.split(' ')[0], d.split(' ').slice(1).join(' ')]));
+  assert.equal(directives['img-src'], "'self'");
+  assert.equal(directives['connect-src'], "'none'", 'the app must not be able to make network requests');
+  assert.doesNotMatch(CSP, /data:|blob:|unsafe-|\*/);
+});
+
+test('_headers enables HSTS for at least one year', () => {
+  const m = /Strict-Transport-Security: max-age=(\d+)/.exec(read('_headers'));
+  assert.ok(m, 'HSTS missing');
+  assert.ok(Number(m[1]) >= 31536000);
+});
