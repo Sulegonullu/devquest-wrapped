@@ -15,7 +15,8 @@ bu yüzden `npm install` gerekmez.
 git clone <repo-url> devquest-wrapped
 cd devquest-wrapped
 npm start          # http://localhost:5173  (port değiştirmek için: $env:PORT=8080; npm start)
-npm test           # 46 birim + güvenlik testi
+npm test           # birim, güvenlik ve build testleri
+npm run build      # yayınlanacak dosyaları dist/ klasörüne kopyalar
 npm run sprites    # karakter PNG'lerini assets/characters/ altına yeniden üretir
 ```
 
@@ -26,14 +27,20 @@ Uygulama ES modülleri kullandığı için `index.html`'i doğrudan `file://` il
 
 ### Yayınlama
 
-Build adımı yoktur; klasör olduğu gibi statik bir hostinge yüklenebilir.
+`npm run build` yalnızca tarayıcının ihtiyaç duyduğu dosyaları `dist/` klasörüne kopyalar: `index.html`, `_headers`,
+`css/`, `js/`, fontlar (OFL lisanslarıyla) ve favicon. `server.js`, `tests/`, `tools/`, `package.json`, README,
+git verisi ve karakter önizleme görselleri yayına çıkmaz (`tests/build.test.js` bunu doğrular). Paketleme veya
+küçültme yapılmaz; dosyalar olduğu gibi kopyalanır.
 
-- **Önerilen: Netlify veya Cloudflare Pages.** `_headers` dosyasındaki güvenlik başlıklarını (CSP, `frame-ancestors`,
-  `X-Frame-Options`, HSTS vb.) otomatik uygular. Siteyi yalnızca HTTPS üzerinden yayınlayın.
-- **GitHub Pages gibi özel başlık desteklemeyen hostlar:** `index.html` içindeki `<meta>` CSP yine çalışır,
-  ancak tarayıcılar `frame-ancestors`, `X-Frame-Options` ve HSTS'yi meta etiketinden kabul etmez. Bu durumda
-  sayfa başka bir siteye `<iframe>` ile gömülebilir. Uygulamada hesap veya hassas işlem olmadığı için risk
-  düşüktür, ama mümkünse başlık destekleyen bir host veya önünde bir CDN kullanın.
+- **Önerilen: Cloudflare Pages veya Netlify** (`_headers` dosyasındaki CSP, `frame-ancestors`, `X-Frame-Options`,
+  HSTS vb. başlıkları uygular). Git bağlantısında ayarlar:
+  - Build command: `npm run build`
+  - Build output directory: `dist`
+  - Node sürümü 20 veya üstü (gerekirse ortam değişkeni `NODE_VERSION=22`)
+- **Elle yükleme:** `npm run build` çalıştırıp `dist` klasörünü Netlify'ın "Deploy manually" alanına sürükleyin.
+- **GitHub Pages gibi özel başlık desteklemeyen hostlar:** `<meta>` CSP çalışır ama `frame-ancestors`,
+  `X-Frame-Options` ve HSTS uygulanmaz. Uygulama bir frame içinde açıldığında kendini çizmez, yine de başlık
+  destekleyen bir host tercih edin.
 - **`server.js` üretim sunucusu değildir.** Yalnızca `127.0.0.1`'i dinleyen bir geliştirme sunucusudur;
   hız sınırlama, önbellekleme ve HTTPS içermez. İnternete açmayın.
 
@@ -142,9 +149,10 @@ kombinasyonunu dener: 6 kişiliğin hepsi erişilebilir ve dağılım dengeli.
 
 ## Test sonuçları
 
-**Otomatik (`npm test`, Node test runner): 70/70 geçti.**
+**Otomatik (`npm test`, Node test runner): 74/74 geçti.**
 `tests/scoring.test.js`, `data.test.js`, `storage-sanitize.test.js`, `card-layout.test.js`, `security.test.js`,
 `flow.test.js` (modlar, yönlendirme, 1–14 sıralama, sınır ötesi BACK, sonuç koruması, mod saklama),
+`build.test.js` (dist/ yalnızca site dosyalarını içerir, sayfanın istediği her dosya var),
 `ui-contract.test.js` (tüm CSS bağlı, safe-area/dvh, reduced-motion, hover yalnız hover cihazlarda).
 
 **Tarayıcıda yapılan kontroller (masaüstü Chromium tabanlı uygulama içi tarayıcı, 2026-12-04):**
@@ -186,7 +194,7 @@ devquest-wrapped/
 │   ├── fonts/            # Press Start 2P, Pixelify Sans, VT323 (OFL)
 │   └── logo/
 ├── tests/
-└── tools/preview-sprites.js
+└── tools/                # build.js (dist/ üretimi), preview-sprites.js
 ```
 
 ## Lisanslar

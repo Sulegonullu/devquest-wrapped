@@ -10,6 +10,7 @@
   },
   "scripts": {
     "start": "node server.js",
+    "build": "node tools/build.js",
     "test": "node --test tests/",
     "sprites": "node tools/preview-sprites.js"
   }
