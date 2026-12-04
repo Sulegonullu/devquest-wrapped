@@ -712,5 +712,18 @@ function route() {
   }
 }
 
-window.addEventListener('hashchange', route);
-route();
+// Clickjacking defence for static hosts that ignore _headers (frame-ancestors can't be set from a <meta> tag):
+// inside any frame the app refuses to render anything clickable.
+let framed = true;
+try {
+  framed = window.top !== window.self;
+} catch {
+  framed = true;
+}
+if (framed) {
+  clear(app);
+  app.append(h('p', { class: 'noscript' }, 'DevQuest Wrapped güvenlik nedeniyle başka bir sayfanın içinde açılamaz.'));
+} else {
+  window.addEventListener('hashchange', route);
+  route();
+}

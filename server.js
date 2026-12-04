@@ -28,7 +28,7 @@ export const SECURITY_HEADERS = Object.freeze({
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY',
   'Referrer-Policy': 'no-referrer',
-  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), bluetooth=(), clipboard-read=(), display-capture=(), interest-cohort=(), browsing-topics=()',
   'Cross-Origin-Opener-Policy': 'same-origin',
   'Cross-Origin-Resource-Policy': 'same-origin',
 });
@@ -67,9 +67,17 @@ export function resolveRequestPath(rawUrl) {
   return file;
 }
 
+// The server only listens on loopback, so only loopback host names are valid. Anything else means a
+// foreign domain was pointed at 127.0.0.1 (DNS rebinding) and is refused.
+const LOCAL_HOST = /^(localhost|127\.0\.0\.1|\[::1\])(:\d{1,5})?$/i;
+export function isAllowedHost(host) {
+  return typeof host === 'string' && LOCAL_HOST.test(host);
+}
+
 export function createAppServer() {
   return createServer(async (req, res) => {
     try {
+      if (!isAllowedHost(req.headers.host)) return send(res, 421, 'Misdirected Request'); // DNS rebinding
       if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method Not Allowed');
       const file = resolveRequestPath(req.url ?? '/');
       if (!file) return send(res, 404, 'Not Found');

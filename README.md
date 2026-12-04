@@ -135,11 +135,14 @@ kombinasyonunu dener: 6 kişiliğin hepsi erişilebilir ve dağılım dengeli.
 | Hatalı URL | Bilinmeyen hash rotaları ana sayfaya; eksik testle `#/result` ilgili ankete yönlendirir | tarayıcı testi |
 | Sunucu | Sadece beyaz listedeki yollar ve dosya türleri, path traversal / null byte / bozuk encoding → 404, sadece GET/HEAD, hata mesajında iç bilgi yok | sunucu testi (17 kötü yol) |
 | Export | Dosya adı yalnızca whitelist id'lerinden; PNG imzası ve ölçü doğrulaması | tarayıcı testi |
+| DNS rebinding | Sunucu yalnızca `localhost` / `127.0.0.1` / `[::1]` Host başlığını kabul eder, diğerleri 421 | sunucu testi |
+| Clickjacking | `frame-ancestors 'none'` + `X-Frame-Options: DENY`; `_headers` desteklemeyen barındırıcılar için uygulama bir frame içinde hiç çizilmez | test + tarayıcıda iframe denemesi |
+| Tarayıcı izinleri | Permissions-Policy kamera, mikrofon, konum, ödeme, USB/seri/HID/Bluetooth, pano okuma ve ekran yakalamayı kapatır | sunucu + `_headers` testi |
 | Bağımlılıklar | Çalışma zamanı ve geliştirme bağımlılığı **sıfır** | `package.json` testi |
 
 ## Test sonuçları
 
-**Otomatik (`npm test`, Node test runner): 65/65 geçti.**
+**Otomatik (`npm test`, Node test runner): 70/70 geçti.**
 `tests/scoring.test.js`, `data.test.js`, `storage-sanitize.test.js`, `card-layout.test.js`, `security.test.js`,
 `flow.test.js` (modlar, yönlendirme, 1–14 sıralama, sınır ötesi BACK, sonuç koruması, mod saklama),
 `ui-contract.test.js` (tüm CSS bağlı, safe-area/dvh, reduced-motion, hover yalnız hover cihazlarda).

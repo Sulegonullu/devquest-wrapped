@@ -127,3 +127,61 @@ test('_headers enables HSTS for at least one year', () => {
   assert.ok(m, 'HSTS missing');
   assert.ok(Number(m[1]) >= 31536000);
 });
+
+// ---------- hardening added after the redesign security pass ----------
+import { isAllowedHost } from '../server.js';
+import { sanitizeName } from '../js/sanitize.js';
+
+function rawGet(path, headers) {
+  return new Promise((resolve, reject) => {
+    const req = request({ host: '127.0.0.1', port, path, headers }, (res) => {
+      res.resume();
+      res.on('end', () => resolve(res.statusCode));
+    });
+    req.on('error', reject);
+    req.end();
+  });
+}
+
+test('foreign Host headers are refused (DNS rebinding)', async () => {
+  for (const host of ['evil.example', 'evil.example:5173', 'localhost.evil.example', '127.0.0.1.nip.io']) {
+    assert.equal(await rawGet('/', { Host: host }), 421, host);
+  }
+  assert.equal(await rawGet('/', { Host: `localhost:${port}` }), 200);
+  assert.equal(await rawGet('/', { Host: `127.0.0.1:${port}` }), 200);
+  assert.equal(isAllowedHost('[::1]:5173'), true);
+  assert.equal(isAllowedHost(undefined), false);
+  assert.equal(isAllowedHost(''), false);
+});
+
+test('Windows-specific and oversized paths are rejected', async () => {
+  for (const p of ['/js/app.js::$DATA', '/js/app.js.', '/JS/APP.JS', '/js/CON.js', '/assets/NUL', '/assets/con',
+    '/assets/fonts/OFL.txt', '/assets/fonts/', '/js/app.js/', `/${'a'.repeat(8000)}`]) {
+    assert.equal((await get(p)).status, 404, p.slice(0, 40));
+  }
+});
+
+test('Permissions-Policy denies powerful features, clipboard read included', () => {
+  const pp = SECURITY_HEADERS['Permissions-Policy'];
+  for (const f of ['camera', 'microphone', 'geolocation', 'payment', 'usb', 'serial', 'hid', 'bluetooth', 'clipboard-read', 'display-capture']) {
+    assert.ok(pp.includes(`${f}=()`), f);
+  }
+});
+
+test('app refuses to render inside a frame (clickjacking on hosts without _headers)', () => {
+  const app = read('js/app.js');
+  assert.match(app, /window\.top !== window\.self/);
+  assert.match(app, /if \(framed\) \{[\s\S]*?\} else \{\s*window\.addEventListener\('hashchange', route\);\s*route\(\);/);
+});
+
+test('name sanitiser strips markup, bidi/zero-width controls, combining marks and emoji', () => {
+  const cases = {
+    '<script>alert(1)</script>': /^[\p{L}\p{N} _.-]*$/u,
+    'abc‮evil‬': /^abcevil$/,
+    '​‍gizli': /^gizli$/,
+    'Z͓͑͒algo': /^Zalgo$/,
+    '\u0000\u001b[31mred': /^31mred$/,
+    '😀😀': /^$/,
+  };
+  for (const [input, re] of Object.entries(cases)) assert.match(sanitizeName(input), re, JSON.stringify(input));
+});
