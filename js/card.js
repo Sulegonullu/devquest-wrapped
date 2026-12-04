@@ -31,9 +31,12 @@ export const COLORS = Object.freeze({
 const FRAME = 40; // outer frame inset
 const PANEL_X = 72;
 const PANEL_W = CARD_WIDTH - PANEL_X * 2;
-const SECTION_H = 690;
-const SECTIONS_TOP = [330, 1052];
+const SECTION_H = 676; // combined card: two stacked sections
+const SECTIONS_TOP = [324, 1036];
 const STAGE = 320; // sprite stage size (40px grid * 8)
+const SINGLE_TOP = 330; // single card: one tall hero section
+const SINGLE_H = 1376;
+const SINGLE_STAGE = 480; // 40px grid * 12
 
 // ---------- text helpers (pure) ----------
 const font = (size, family, weight = '') => `${weight ? weight + ' ' : ''}${size}px ${family}`;
@@ -101,19 +104,40 @@ function textOp(fit, x, y, color, align = 'left', width, role) {
 }
 
 // ---------- layout (pure) ----------
+const clampPct = (n) => (Number.isFinite(n) ? Math.max(0, Math.min(100, Math.round(n))) : 0);
+
+function tagOp(kind, person, left, top, measure) {
+  const tagText = kind === 'player' ? 'PLAYER IDENTITY' : 'DEVELOPER IDENTITY';
+  const tagFont = font(22, FONTS.pixel);
+  const tagW = Math.ceil(measure(tagText, tagFont)) + 40;
+  return { type: 'tag', text: tagText, font: tagFont, x: left, y: top - 24, w: tagW, h: 48,
+    bg: person.accent, color: COLORS.ink, box: { x: left, y: top - 24, w: tagW, h: 48 } };
+}
+
+function statOps(person, x, y, width, barH, measure, labelSize = 30) {
+  const ops = [];
+  const gap = 28;
+  const statW = Math.floor((width - gap * 2) / 3);
+  person.stats.forEach(([statName, value], i) => {
+    const sx = x + i * (statW + gap);
+    const lbl = fitText(upperTR(statName), { family: FONTS.terminal, maxSize: labelSize, minSize: 20, width: statW, height: labelSize, lineHeight: 1, maxLines: 1 }, measure);
+    ops.push(textOp(lbl, sx, y, COLORS.muted, 'left', statW, 'stat-label'));
+    ops.push({ type: 'bar', x: sx, y: y + labelSize + 10, w: statW, h: barH, value, max: 10, color: person.accent,
+      box: { x: sx, y: y + labelSize + 10, w: statW, h: barH } });
+  });
+  return ops;
+}
+
+const classLabelFor = (kind, match) => `${kind === 'player' ? 'CLASS' : 'ROLE'} · MATCH ${match}%`;
+
+/** Half-height section used on the combined (Both) card. */
 function sectionLayout(kind, person, match, top, measure) {
   const ops = [];
   const isPlayer = kind === 'player';
   const left = PANEL_X;
   const inner = 40;
   ops.push({ type: 'panel', x: left, y: top, w: PANEL_W, h: SECTION_H, accent: person.accent, accent2: person.accent2, kind });
-
-  // tab label straddling the panel's top edge
-  const tagText = isPlayer ? 'PLAYER IDENTITY' : 'DEVELOPER IDENTITY';
-  const tagFont = font(22, FONTS.pixel);
-  const tagW = Math.ceil(measure(tagText, tagFont)) + 40;
-  ops.push({ type: 'tag', text: tagText, font: tagFont, x: left + inner, y: top - 24, w: tagW, h: 48,
-    bg: person.accent, color: COLORS.ink, box: { x: left + inner, y: top - 24, w: tagW, h: 48 } });
+  ops.push(tagOp(kind, person, left + inner, top, measure));
 
   // sprite stage — player on the left, developer on the right (mirrored composition)
   const stageX = isPlayer ? left + inner : left + PANEL_W - inner - STAGE;
@@ -124,8 +148,7 @@ function sectionLayout(kind, person, match, top, measure) {
   // text column next to the stage
   const colX = isPlayer ? stageX + STAGE + 36 : left + inner;
   const colW = PANEL_W - inner * 2 - STAGE - 36;
-  const classLabel = `${isPlayer ? 'CLASS' : 'ROLE'} · MATCH ${match}%`;
-  const label = fitText(classLabel, { family: FONTS.terminal, maxSize: 34, minSize: 26, width: colW, height: 34, lineHeight: 1, maxLines: 1 }, measure);
+  const label = fitText(classLabelFor(kind, match), { family: FONTS.terminal, maxSize: 34, minSize: 26, width: colW, height: 34, lineHeight: 1, maxLines: 1 }, measure);
   ops.push(textOp(label, colX, top + 58, COLORS.muted, 'left', colW, 'label'));
 
   const name = fitText(person.name, { family: FONTS.pixel, maxSize: 44, minSize: 26, width: colW, height: 150, lineHeight: 1.3, maxLines: 3 }, measure);
@@ -136,38 +159,71 @@ function sectionLayout(kind, person, match, top, measure) {
 
   // description, full width
   const descW = PANEL_W - inner * 2;
-  const desc = fitText(person.description, { family: FONTS.body, maxSize: 30, minSize: 22, width: descW, height: 168, lineHeight: 1.4, maxLines: 4 }, measure);
-  ops.push(textOp(desc, left + inner, top + 402, COLORS.white, 'left', descW, 'description'));
+  const desc = fitText(person.description, { family: FONTS.body, maxSize: 30, minSize: 22, width: descW, height: 160, lineHeight: 1.35, maxLines: 4 }, measure);
+  ops.push(textOp(desc, left + inner, top + 400, COLORS.white, 'left', descW, 'description'));
 
-  // stat bars: 3 columns
-  const gap = 28;
-  const statW = Math.floor((descW - gap * 2) / 3);
-  person.stats.forEach(([statName, value], i) => {
-    const sx = left + inner + i * (statW + gap);
-    const sy = top + 588;
-    const lbl = fitText(upperTR(statName), { family: FONTS.terminal, maxSize: 30, minSize: 20, width: statW, height: 30, lineHeight: 1, maxLines: 1 }, measure);
-    ops.push(textOp(lbl, sx, sy, COLORS.muted, 'left', statW, 'stat-label'));
-    ops.push({ type: 'bar', x: sx, y: sy + 40, w: statW, h: 36, value, max: 10, color: person.accent,
-      box: { x: sx, y: sy + 40, w: statW, h: 36 } });
-  });
+  ops.push(...statOps(person, left + inner, top + 576, descW, 36, measure));
   return ops;
 }
 
+/** Full-height hero section used on single-identity cards (Player only / Developer only). */
+function singleLayout(kind, person, match, measure) {
+  const ops = [];
+  const top = SINGLE_TOP;
+  const left = PANEL_X;
+  const inner = 48;
+  const cx = CARD_WIDTH / 2;
+  const colW = PANEL_W - inner * 2;
+  ops.push({ type: 'panel', x: left, y: top, w: PANEL_W, h: SINGLE_H, accent: person.accent, accent2: person.accent2, kind });
+  ops.push(tagOp(kind, person, left + inner, top, measure));
+
+  const stageX = (CARD_WIDTH - SINGLE_STAGE) / 2;
+  const stageY = top + 64;
+  ops.push({ type: 'stage', x: stageX, y: stageY, size: SINGLE_STAGE, id: person.id, accent: person.accent, kind,
+    box: { x: stageX, y: stageY, w: SINGLE_STAGE, h: SINGLE_STAGE } });
+
+  const label = fitText(classLabelFor(kind, match), { family: FONTS.terminal, maxSize: 38, minSize: 28, width: colW, height: 38, lineHeight: 1, maxLines: 1 }, measure);
+  ops.push(textOp(label, cx, top + 580, COLORS.muted, 'center', colW, 'label'));
+  const name = fitText(person.name, { family: FONTS.pixel, maxSize: 58, minSize: 32, width: colW, height: 156, lineHeight: 1.3, maxLines: 2 }, measure);
+  ops.push(textOp(name, cx, top + 634, COLORS.white, 'center', colW, 'name'));
+  const tagline = fitText(person.tagline, { family: FONTS.terminal, maxSize: 48, minSize: 32, width: colW, height: 106, lineHeight: 1.1, maxLines: 2 }, measure);
+  ops.push(textOp(tagline, cx, top + 804, person.accent, 'center', colW, 'tagline'));
+  const desc = fitText(person.description, { family: FONTS.body, maxSize: 34, minSize: 24, width: colW, height: 230, lineHeight: 1.4, maxLines: 5 }, measure);
+  ops.push(textOp(desc, cx, top + 934, COLORS.white, 'center', colW, 'description'));
+  ops.push({ type: 'divider', x: left + inner, y: top + 1196, w: colW, color: person.accent2 });
+  ops.push(...statOps(person, left + inner, top + 1226, colW, 44, measure, 32));
+  return ops;
+}
+
+/** Returns 'player' | 'developer' | 'both' for valid card data; throws otherwise. */
+export function cardKind(data) {
+  const has = (k) => data && Object.hasOwn(data, k) && data[k] !== undefined;
+  const okP = !has('player') || Object.hasOwn(PLAYER_BY_ID, data.player);
+  const okD = !has('developer') || Object.hasOwn(DEVELOPER_BY_ID, data.developer);
+  if (!data || typeof data !== 'object' || !okP || !okD || (!has('player') && !has('developer'))) {
+    throw new Error('INVALID_CARD_DATA');
+  }
+  if (has('player') && has('developer')) return 'both';
+  return has('player') ? 'player' : 'developer';
+}
+
 /**
- * Computes every drawing operation of the card.
- * @param {{ player: string, developer: string, playerMatch?: number, developerMatch?: number, name?: string }} data
+ * Computes every drawing operation of the card. Three card types:
+ *   { player }               → single player card
+ *   { developer }            → single developer card
+ *   { player, developer }    → combined card
+ * @param {{ player?: string, developer?: string, playerMatch?: number, developerMatch?: number, name?: string }} data
  * @param {(text: string, font: string) => number} measure
  */
 export function layoutCard(data, measure) {
-  if (!data || !Object.hasOwn(PLAYER_BY_ID, data.player) || !Object.hasOwn(DEVELOPER_BY_ID, data.developer)) {
-    throw new Error('INVALID_CARD_DATA');
-  }
-  const player = PLAYER_BY_ID[data.player];
-  const developer = DEVELOPER_BY_ID[data.developer];
-  const clampPct = (n) => (Number.isFinite(n) ? Math.max(0, Math.min(100, Math.round(n))) : 0);
+  const kind = cardKind(data);
+  const player = kind !== 'developer' ? PLAYER_BY_ID[data.player] : null;
+  const developer = kind !== 'player' ? DEVELOPER_BY_ID[data.developer] : null;
+  const first = player ?? developer;
+  const second = developer ?? player;
   const name = sanitizeName(data.name ?? '');
-  const ops = [{ type: 'background', seed: `${player.id}|${developer.id}`, accentA: player.accent, accentB: developer.accent }];
-  ops.push({ type: 'frame', inset: FRAME, colorA: player.accent, colorB: developer.accent });
+  const ops = [{ type: 'background', seed: `${player?.id ?? '-'}|${developer?.id ?? '-'}`, accentA: first.accent, accentB: second.accent }];
+  ops.push({ type: 'frame', inset: FRAME, colorA: first.accent, colorB: kind === 'both' ? second.accent : first.accent2 });
 
   const cx = CARD_WIDTH / 2;
   const headW = CARD_WIDTH - 2 * (FRAME + 40);
@@ -179,13 +235,19 @@ export function layoutCard(data, measure) {
   const whoFit = fitText(who, { family: FONTS.terminal, maxSize: 44, minSize: 30, width: headW, height: 44, maxLines: 1, lineHeight: 1 }, measure);
   ops.push(textOp(whoFit, cx, 248, COLORS.turquoise, 'center', headW, 'player-name'));
 
-  ops.push(...sectionLayout('player', player, clampPct(data.playerMatch), SECTIONS_TOP[0], measure));
-  ops.push(...sectionLayout('developer', developer, clampPct(data.developerMatch), SECTIONS_TOP[1], measure));
+  if (kind === 'both') {
+    ops.push(...sectionLayout('player', player, clampPct(data.playerMatch), SECTIONS_TOP[0], measure));
+    ops.push(...sectionLayout('developer', developer, clampPct(data.developerMatch), SECTIONS_TOP[1], measure));
+  } else {
+    ops.push(...singleLayout(kind, first, clampPct(kind === 'player' ? data.playerMatch : data.developerMatch), measure));
+  }
 
-  const slogan = fitText('PLAY. CREATE. REPEAT.', { family: FONTS.pixel, maxSize: 30, minSize: 20, width: headW, height: 34, maxLines: 1, lineHeight: 1 }, measure);
-  ops.push(textOp(slogan, cx, 1778, COLORS.green, 'center', headW, 'slogan'));
-  const brand = fitText('DEVQUEST', { family: FONTS.pixelSans, weight: '700', maxSize: 44, minSize: 30, width: headW, height: 46, maxLines: 1, lineHeight: 1 }, measure);
-  ops.push(textOp(brand, cx, 1824, COLORS.white, 'center', headW, 'brand'));
+  const slogan = fitText('PLAY. CREATE. REPEAT.', { family: FONTS.pixel, maxSize: 28, minSize: 20, width: headW, height: 28, maxLines: 1, lineHeight: 1 }, measure);
+  ops.push(textOp(slogan, cx, 1746, COLORS.green, 'center', headW, 'slogan'));
+  const brand = fitText('DEVQUEST', { family: FONTS.pixelSans, weight: '700', maxSize: 40, minSize: 30, width: headW, height: 40, maxLines: 1, lineHeight: 1 }, measure);
+  ops.push(textOp(brand, cx, 1790, COLORS.white, 'center', headW, 'brand'));
+  const community = fitText('OYUN GELİŞTİRME TOPLULUĞU', { family: FONTS.terminal, maxSize: 30, minSize: 22, width: headW, height: 30, maxLines: 1, lineHeight: 1 }, measure);
+  ops.push(textOp(community, cx, 1838, COLORS.muted, 'center', headW, 'community'));
   return ops;
 }
 
@@ -344,7 +406,14 @@ function drawBar(ctx, op) {
   }
 }
 
-const DRAW = { background: drawBackground, frame: drawFrame, panel: drawPanel, stage: drawStage, text: drawText, tag: drawTag, bar: drawBar };
+function drawDivider(ctx, op) {
+  ctx.fillStyle = op.color;
+  ctx.globalAlpha = 0.5;
+  for (let x = op.x; x < op.x + op.w; x += 16) ctx.fillRect(x, op.y, 8, 4);
+  ctx.globalAlpha = 1;
+}
+
+const DRAW = { divider: drawDivider, background: drawBackground, frame: drawFrame, panel: drawPanel, stage: drawStage, text: drawText, tag: drawTag, bar: drawBar };
 
 /** Draws the full card into a 1080x1920 context. Returns the layout ops (useful for checks). */
 export function renderCard(ctx, data) {

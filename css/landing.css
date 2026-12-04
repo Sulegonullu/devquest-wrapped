@@ -1,54 +1,56 @@
 /* ===== Landing ===== */
-.screen--landing {
-  position: relative;
-  display: grid; justify-items: center; gap: 28px;
-  padding-top: clamp(24px, 6vh, 64px);
-  text-align: center;
-  min-height: calc(100dvh - 56px);
-  overflow: hidden;
-}
-.landing__head { display: grid; gap: 16px; justify-items: center; position: relative; z-index: 1; }
-.logo { display: grid; gap: 10px; line-height: 1; }
+.screen--landing { align-items: center; text-align: center; gap: clamp(18px, 4vh, 36px); padding-top: clamp(8px, 4vh, 40px); }
+.landing__head { display: grid; gap: 12px; justify-items: center; }
+.logo { display: grid; gap: 6px; line-height: 1; }
 .logo__top {
-  font-family: var(--f-pixel); font-size: clamp(30px, 9vw, 72px); color: var(--white);
+  font-family: var(--f-pixel); font-size: clamp(30px, 10vw, 72px); letter-spacing: 2px; color: var(--white);
   text-shadow: 4px 4px 0 var(--purple), 8px 8px 0 #000;
 }
 .logo__year {
-  font-family: var(--f-pixel); font-size: clamp(26px, 7.5vw, 60px); color: var(--green);
-  text-shadow: 4px 4px 0 var(--orange), 8px 8px 0 #000;
+  font-family: var(--f-pixel); font-size: clamp(22px, 7vw, 48px); color: var(--green);
+  text-shadow: 4px 4px 0 #000;
 }
-.slogan { font-family: var(--f-pixel-sans); font-weight: 700; font-size: clamp(18px, 3.6vw, 28px); letter-spacing: 3px; color: var(--turquoise); }
+.slogan { font-family: var(--f-term); font-size: clamp(1.3rem, 4.5vw, 1.8rem); letter-spacing: 2px; color: var(--cyan); }
 
-.hero { position: relative; z-index: 1; display: flex; align-items: flex-end; justify-content: center; gap: clamp(8px, 4vw, 48px); }
-.hero__char { margin: 0; display: grid; justify-items: center; gap: 8px; }
-.hero__char canvas { width: clamp(150px, 34vw, 240px); height: auto; filter: drop-shadow(0 8px 0 rgba(0,0,0,0.6)); }
-.hero__char--player canvas { animation: bob 2.2s steps(4) infinite; }
-.hero__char--dev canvas { animation: bob 2.2s steps(4) 1.1s infinite; }
-.hero__char figcaption { font-family: var(--f-pixel); font-size: 10px; padding: 6px 10px; color: var(--ink); background: var(--turquoise); }
-.hero__char--dev figcaption { background: var(--purple); color: var(--white); }
-.hero__vs { font-family: var(--f-pixel); font-size: clamp(18px, 4vw, 28px); color: var(--orange); align-self: center; }
-@keyframes bob { 50% { transform: translateY(-8px); } }
+.hero { display: flex; align-items: flex-end; justify-content: center; gap: clamp(8px, 4vw, 40px); }
+.hero__char { margin: 0; display: grid; gap: 10px; justify-items: center; }
+.hero__char .sprite { width: clamp(112px, 34vw, 220px); height: auto; filter: drop-shadow(0 8px 0 rgba(0,0,0,0.5)); }
+.hero__char--player .sprite { filter: drop-shadow(0 0 18px rgba(199,243,107,0.25)) drop-shadow(0 8px 0 rgba(0,0,0,0.5)); }
+.hero__char--dev .sprite { filter: drop-shadow(0 0 18px rgba(166,124,240,0.3)) drop-shadow(0 8px 0 rgba(0,0,0,0.5)); }
+.hero__char figcaption { font-family: var(--f-pixel); font-size: 9px; letter-spacing: 2px; padding: 6px 8px; background: var(--bg-2); }
+.hero__char--player figcaption { color: var(--green); box-shadow: 0 0 0 2px var(--green); }
+.hero__char--dev figcaption { color: var(--purple); box-shadow: 0 0 0 2px var(--purple); }
+.hero__plus { font-family: var(--f-pixel); font-size: clamp(16px, 5vw, 28px); color: var(--gold); align-self: center; animation: twinkle 1.6s steps(2) infinite; }
+.idle { animation: idle-bob 1.4s steps(2) infinite; }
+.idle--late { animation-delay: -0.7s; }
+@keyframes idle-bob { 50% { transform: translateY(-6px); } }
+@keyframes twinkle { 50% { opacity: 0.4; } }
 
-.landing__cta { position: relative; z-index: 1; display: grid; gap: 16px; justify-items: center; }
-.question { font-family: var(--f-term); font-size: clamp(1.7rem, 5vw, 2.4rem); line-height: 1.1; color: var(--white); }
+.landing__cta { display: grid; gap: 14px; justify-items: center; width: 100%; max-width: 520px; }
+.question { font-family: var(--f-pixel-sans); font-weight: 700; font-size: clamp(1.25rem, 5vw, 1.75rem); }
+.meta-line { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 10px; color: var(--muted); font-size: 0.95rem; }
+.landing__cta .px-btn--xl { width: 100%; max-width: 420px; }
+.landing__cta .px-btn--xl:not(:disabled) { animation: btn-glow 2.4s steps(6) infinite, cta-in var(--t-slow) var(--ease-pop) both; }
+@keyframes cta-in { from { transform: scale(0.92); } }
 
 .ground {
-  position: absolute; left: 0; right: 0; bottom: 0; height: 56px; z-index: 0;
+  width: calc(100% + var(--pad) * 2); height: 24px; margin-top: auto;
   background:
-    linear-gradient(var(--green) 0 8px, transparent 8px) 0 0 / 100% 100%,
-    repeating-linear-gradient(90deg, #2d4a1f 0 24px, #26401a 24px 48px);
-  opacity: 0.55;
+    repeating-linear-gradient(90deg, #2f6b3a 0 16px, #3a7f45 16px 32px) top / 100% 8px no-repeat,
+    repeating-linear-gradient(90deg, #4a3423 0 12px, #3b2a1d 12px 24px);
+  margin-left: calc(var(--pad) * -1); margin-right: calc(var(--pad) * -1);
 }
 
-/* decorative floating pixel objects (pure CSS) */
-.landing__sky { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
-.deco { position: absolute; width: 8px; height: 8px; animation: float 4s steps(4) infinite; }
-.deco--coin { top: 14%; left: 8%; background: #ffcf4d; box-shadow: 8px 0 #ffcf4d, 0 8px #ffcf4d, 8px 8px #c98f1d; }
-.deco--star { top: 22%; right: 10%; background: var(--green); box-shadow: 8px 0 var(--green), -8px 0 var(--green), 0 8px var(--green), 0 -8px var(--green); animation-delay: 1s; }
-.deco--heart { top: 58%; left: 6%; background: #e0524a; box-shadow: 8px 0 #e0524a, 16px 0 #e0524a, 8px 8px #e0524a, -8px -8px #e0524a, 24px -8px #e0524a, 0 -8px #e0524a, 16px -8px #e0524a; animation-delay: 2s; }
-.deco--gem { top: 62%; right: 8%; background: var(--turquoise); box-shadow: 8px 8px var(--turquoise), -8px 8px var(--turquoise), 0 16px var(--turquoise), 0 8px #fff; animation-delay: 3s; }
-@keyframes float { 50% { transform: translateY(-10px); } }
-
-@media (max-width: 420px) {
-  .deco { display: none; }
+/* landscape phones: put characters beside the CTA */
+@media (max-height: 520px) and (orientation: landscape) {
+  .screen--landing { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 16px 32px; padding-top: 8px; }
+  .landing__head { grid-column: 1 / -1; }
+  .logo { grid-auto-flow: column; gap: 16px; align-items: end; }
+  .logo__top { font-size: 30px; }
+  .logo__year { font-size: 22px; }
+  .hero__char .sprite { width: 96px; }
+  .ground { grid-column: 1 / -1; }
+}
+@media (min-width: 1024px) {
+  .hero { gap: 64px; }
 }

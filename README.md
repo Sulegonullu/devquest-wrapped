@@ -37,23 +37,66 @@ Build adımı yoktur; klasör olduğu gibi statik bir hostinge yüklenebilir.
 - **`server.js` üretim sunucusu değildir.** Yalnızca `127.0.0.1`'i dinleyen bir geliştirme sunucusudur;
   hız sınırlama, önbellekleme ve HTTPS içermez. İnternete açmayın.
 
+## Akış
+
+```
+Landing ──START──► Kimlik seçimi ──CONTINUE──► Sorular ──FINISH──► Reveal + sonuç kartı
+                   │ PLAYER IDENTITY     → 7 oyuncu sorusu            → tek oyuncu kartı
+                   │ DEVELOPER IDENTITY  → 7 geliştirici sorusu       → tek geliştirici kartı
+                   └ BOTH IDENTITIES     → 7 oyuncu + 7 geliştirici   → birleşik kart (1–14 numaralı)
+```
+
+- Kurallar `js/flow.js`'te saf fonksiyonlar olarak durur (`nextRoute`, `guardRoute`, `backTarget`, `overallStep`,
+  `resultsFor`); seçim yapılmadan soru/sonuç rotalarına gidilemez, moda ait olmayan anket açılamaz.
+- Seçim (`mode`) sessionStorage'da cevaplarla birlikte doğrulanarak saklanır; sayfa yenilense de kalınan yerden devam edilir.
+- BACK, Both modunda geliştirici 1. sorudan oyuncu 7. soruya döner; ilk sorudan seçim ekranına gider.
+  Seçim ekranına dönüp kimlik değiştirmek verilen cevapları silmez.
+
 ## Özellikler
 
-- **Landing**: DEVQUEST PRESENTS / WRAPPED 2026, animasyonlu pixel karakterler, dekoratif pixel objeler.
-- **İki anket, 7'şer soru, 4'er seçenek**: her seferinde tek soru, segmentli ilerleme çubuğu, soru numarası,
-  motivasyon mesajları, geri dönme / cevap değiştirme, zorunlu cevap kontrolü, "LEVEL COMPLETE" animasyonu.
-  Klavye: `1`–`4` cevap seçer, ok tuşları seçenekler arasında gezer.
-- **12 özgün pixel art karakter** (`js/sprites.js`): ortak sanat yönetimi (chibi oran, otomatik 1px dış çizgi,
-  2 tonlu gölge), ama her birinin kendi silüeti, paleti, aksesuarı ve pozu var. Developer karakterlerinin hepsi
-  ortak bir işaret taşır: boyunda yaka kartı (lanyard). Karakterler kodla çizilir; görsel dosyası yüklenmesi
-  gerekmediği için "görsel yüklenemedi" durumu ve export'ta eksik görsel riski yoktur.
-- **Sonuç kartı** (`js/card.js`): ekran görüntüsü değil, Canvas 2D ile çizilen ayrı bir 1080×1920 tasarım —
-  pixel çerçeve, iki kimlik paneli, karakter sahnesi, retro stat çubukları, "MATCH %", isteğe bağlı isim,
-  PLAY. CREATE. REPEAT. / DEVQUEST. Renkler kişiliklere göre dinamik değişir.
-- **PNG export** (`js/export.js`): fontları (Türkçe glifleriyle) bekler → ayrı bir canvas'ta kartı çizer →
-  boyutu doğrular → PNG'ye kodlar → PNG imzası ve IHDR'deki 1080×1920 ölçüsünü doğrular → indirir.
-  Hata olursa sistem bilgisi içermeyen, anlaşılır bir mesaj gösterir.
-  **SHARE YOUR IDENTITY** Web Share API ile dosya paylaşır; desteklenmiyorsa PNG'yi indirir ve bunu söyler.
+- **Landing**: büyük logo, idle animasyonlu iki karakter, yavaş yükselen pixel parçacıklar, parlayan START.
+  Devam eden bir oturum varsa CONTINUE YOUR JOURNEY + YENİDEN BAŞLA.
+- **Kimlik seçimi**: üç kart (radiogroup). Seçilen kart neon çerçeve alır, hafifçe büyür, karakteri canlanır,
+  diğerleri geri çekilir; CONTINUE seçim yapılana kadar pasif. Ok tuşlarıyla seçilebilir.
+  Mobilde yatay kompakt kartlar, ≥768px'te üç sütun.
+- **Soru ekranı**: kimlik etiketi (Both'ta BÖLÜM 1/2–2/2), SORU N / toplam, animasyonlu segmentli ilerleme çubuğu,
+  büyük soru metni, A–D cevap kartları (seçimde neon çerçeve + pop), alt sabit BACK / NEXT çubuğu.
+  Bir soru ilk kez cevaplanınca otomatik ilerler; cevap değiştirmek ilerletmez. `1`–`4` cevap seçer, ok tuşları gezinir.
+  Kimliğe göre renk: Player yeşil + turuncu, Developer mor + camgöbeği, Both yeşil + mor + altın.
+- **Reveal**: arka plan kararır → "Calculating…" → pixel parıltı → karakter belirir → isim → açıklama ve
+  istatistikler sırayla → kart yerine oturur. Animasyonlar duraklatılsa bile JS son durumu garanti eder (`reveal-done`).
+- **12 özgün pixel art karakter** (`js/sprites.js`), kodla çizilir; export'ta eksik görsel riski yoktur.
+- **Üç kart tipi** (`js/card.js`, 1080×1920): tek oyuncu, tek geliştirici, birleşik. Hepsinde DevQuest Wrapped 2026,
+  isteğe bağlı isim, karakter, kişilik adı, kısa açıklama, statlar ve "DEVQUEST · OYUN GELİŞTİRME TOPLULUĞU".
+  Kartta arayüz öğesi veya animasyon yoktur.
+- **İndirme** (`js/export.js`): fontlar → ayrı canvas → PNG → imza + IHDR 1080×1920 doğrulaması → indirme.
+  Dosya adları: `devquest-wrapped-2026-player-<id>.png`, `…-developer-<id>.png`, `…-<player>-<developer>.png`.
+  Uygulama içi tarayıcılarda (Instagram, TikTok, Facebook…) veya `download` desteklenmiyorsa kart bir diyalogda
+  açılır, basılı tutup kaydetme talimatı gösterilir. İndirmeden sonra "Görseli aç" yedeği belirir. iPhone'da
+  Fotoğraflar'a kaydetme ipucu gösterilir. Düğmeler hazırlanırken meşgul durumuna geçer.
+- **Paylaşım**: `navigator.canShare({files})` varsa Web Share (iptal hata sayılmaz). Yoksa masaüstünde
+  **COPY CARD** (görsel panoya kopyalanır), o da olmazsa kart indirilir ve kullanıcıya söylenir.
+
+### Animasyonlar
+
+| Nerede | Ne | Süre |
+|---|---|---|
+| Ekran geçişi | çıkış: fade + yukarı kayma (WAAPI), giriş: translateY | 160 / 350 ms |
+| Landing | karakter idle bob, "+" yanıp sönme, START parlaması, parçacıklar | döngü |
+| Seçim | kart büyüme + neon, seçili karakter bob + pop, onay kutusu pop | 260 ms |
+| Soru | soru kaydırma (ileri/geri yönlü), cevap pop, ilerleme çubuğu dolması, hatalı NEXT'te sallanma | 150–350 ms |
+| Level complete | overlay + dolan bar (yalnız ilk kez) | ~1 s |
+| Reveal | karartma, parıltı, karakter pop, sıralı metin, kart oturma | toplam ~3 s |
+
+Yalnız `transform` / `opacity` canlandırılır. `prefers-reduced-motion` tüm animasyonları kapatır ve parçacıkları gizler;
+sekme gizliyken dekoratif döngüler duraklatılır; ≤430px'te parçacık sayısı yarıya iner.
+
+### Mobil
+
+Mobile-first CSS; kırılımlar ~380, 430, 768, 1024. `100dvh` (+ `100vh` yedeği), `env(safe-area-inset-*)`,
+alt sabit aksiyon çubukları (masaüstünde normal akışta), ≥52px dokunma hedefleri, hover efektleri yalnızca
+`@media (hover: hover)` içinde, `touch-action: manipulation`, ≥16px input (iOS odak zoom'u yok), metin ölçekleme
+engellenmez, isim alanı odaktayken alt çubuk sabit olmaktan çıkar (klavye örtmesin), yatay telefon düzeni.
 
 ## Kişilik algoritması (`js/scoring.js`)
 
@@ -85,7 +128,7 @@ kombinasyonunu dener: 6 kişiliğin hepsi erişilebilir ve dağılım dengeli.
 |---|---|---|
 | XSS | Tüm metin `textContent` / canvas `fillText` ile; `innerHTML`, `eval`, `new Function`, `document.write` yok | statik test + tarayıcıda payload denemesi |
 | Trusted Types | CSP `require-trusted-types-for 'script'; trusted-types 'none'` | tarayıcıda `innerHTML` ataması engellendi |
-| CSP | `default-src 'self'`, inline script/style yok, `img-src 'self'`, `connect-src 'none'` (uygulama hiçbir ağ isteği yapamaz), `object-src 'none'`, `base-uri 'none'`, `frame-ancestors 'none'` | `index.html` meta + sunucu başlığı + `_headers` testleri |
+| CSP | `default-src 'self'`, inline script/style yok, `img-src 'self' blob:` (yalnız yerelde üretilen kart PNG'sini kaydetme diyaloğunda göstermek için), `connect-src 'none'` (uygulama hiçbir ağ isteği yapamaz), `object-src 'none'`, `base-uri 'none'`, `frame-ancestors 'none'` | `index.html` meta + sunucu başlığı + `_headers` testleri |
 | HTTP başlıkları | nosniff, X-Frame-Options DENY, Referrer-Policy no-referrer, Permissions-Policy, COOP, CORP; `_headers` ayrıca HSTS | sunucu + `_headers` testi |
 | Girdi doğrulama | İsim beyaz listesi (harf/rakam/boşluk/`_.-`, en fazla 16), cevaplar soru listesine karşı doğrulanır | XSS payload, prototype pollution testleri |
 | Depolama manipülasyonu | Boyut limiti, JSON + şema kontrolü, her cevap yeniden doğrulanır, geçersizler atılır | birim test + tarayıcı testi |
@@ -96,23 +139,24 @@ kombinasyonunu dener: 6 kişiliğin hepsi erişilebilir ve dağılım dengeli.
 
 ## Test sonuçları
 
-**Otomatik (`npm test`, Node test runner): 46/46 geçti.**
-`tests/scoring.test.js`, `data.test.js`, `storage-sanitize.test.js`, `card-layout.test.js`, `security.test.js`.
+**Otomatik (`npm test`, Node test runner): 65/65 geçti.**
+`tests/scoring.test.js`, `data.test.js`, `storage-sanitize.test.js`, `card-layout.test.js`, `security.test.js`,
+`flow.test.js` (modlar, yönlendirme, 1–14 sıralama, sınır ötesi BACK, sonuç koruması, mod saklama),
+`ui-contract.test.js` (tüm CSS bağlı, safe-area/dvh, reduced-motion, hover yalnız hover cihazlarda).
 
-**Tarayıcıda yapılan kontroller (Chromium, 2026-12-03):**
+**Tarayıcıda yapılan kontroller (masaüstü Chromium tabanlı uygulama içi tarayıcı, 2026-12-04):**
 
-- Landing, her iki anket, geri dönme/cevap değiştirme, klavye kısayolları, zorunlu cevap uyarısı, tamamlanma animasyonu, reveal ve sonuç ekranı.
-- Eşitlik senaryosu: Explorer ve Conqueror 7'şer puan, eşit primary hit → liste sırası (Explorer).
-- 36 kombinasyon × 2 isim (anonim ve 16 karakterlik "ĞĞĞ…") gerçek fontlarla çizildi: çakışma, taşma, kesilme yok.
-- PNG: 1080×1920, `image/png`, ~170 KB; Türkçe karakterler (Ş, Ğ, İ, ı, ç, ü) kartta doğru.
-- XSS: isim alanına `<img src=x onerror=alert(1)>` girildi → DOM'a eleman eklenmedi, kartta temizlenmiş metin.
-- Manipüle edilmiş sessionStorage (geçersiz seçenek, HTML, `__proto__`, sahte `result`, bozuk JSON) → yalnızca geçerli cevaplar kaldı.
-- Mobil (375×812): yatay taşma yok, dokunma hedefleri ≥ 52px, kart önizlemesi ölçekleniyor.
-- Konsolda uygulamadan gelen hata yok.
+- Üç akış uçtan uca: Player (7 soru → tek kart), Developer (7 soru → tek kart), Both (14 soru → birleşik kart).
+- Seçim yokken CONTINUE pasif; Player modunda `#/developer` adresi yönlendiriliyor; Both'ta 8. sorudan BACK → 7. soru.
+- Üç kart tipinin PNG'si: 1080×1920, doğru dosya adları; "Görseli aç" diyaloğu `blob:` görseli CSP ihlali olmadan gösterdi.
+- COPY CARD: tarayıcı panoya yazmayı reddetti → beklenen yedek (indirme + mesaj) çalıştı. Gerçek pano kopyalama doğrulanamadı.
+- Genişlikler 320, 375, 390, 430, 768, 1024, 1440 ve 812×375 yatay: dört ekranda da yatay taşma yok, alt çubuk düğmeleri tek satır.
+- Konsolda hata yok.
 
-**Sınırlar / elle doğrulanması gerekenler:** iOS Safari ve Android'de gerçek cihazda indirme ve Web Share
-paylaşım sayfası bu ortamda test edilemedi. Ekran okuyucu ile tam bir erişilebilirlik denetimi yapılmadı
-(roller, `aria-*` etiketleri, odak yönetimi ve `prefers-reduced-motion` desteği mevcut).
+**Gerçek cihaz testi yapılmadı.** Yukarıdaki mobil sonuçlar masaüstü tarayıcıda viewport emülasyonudur
+(Android Chrome UA'sı ile). iOS Safari, gerçek Android Chrome, Firefox ve Edge'de test edilmedi; Web Share
+paylaşım sayfası, iOS "Fotoğraflar'a kaydet" akışı ve uygulama içi tarayıcı davranışı gerçek cihazda doğrulanmalı.
+Ekran okuyucu ile tam erişilebilirlik denetimi yapılmadı.
 
 ## Proje yapısı
 
@@ -121,9 +165,10 @@ devquest-wrapped/
 ├── index.html            # CSP meta, modül girişi
 ├── server.js             # bağımlılıksız statik sunucu + güvenlik başlıkları
 ├── _headers              # statik hosting için aynı başlıklar
-├── css/                  # style (tasarım sistemi), landing, quiz, result
+├── css/                  # style (tasarım sistemi), landing, select, quiz, result
 ├── js/
 │   ├── app.js            # router + ekranlar
+│   ├── flow.js           # kimlik modları ve akış kuralları (saf)
 │   ├── dom.js            # güvenli DOM yardımcıları (textContent only)
 │   ├── questions.js      # sorular ve puan ağırlıkları
 │   ├── personalities.js  # 12 kişilik

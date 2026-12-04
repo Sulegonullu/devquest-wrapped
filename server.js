@@ -13,7 +13,7 @@ export const CSP = [
   "script-src 'self'",
   "style-src 'self'",
   "font-src 'self'",
-  "img-src 'self'",
+  "img-src 'self' blob:",
   "connect-src 'none'",
   "object-src 'none'",
   "base-uri 'none'",

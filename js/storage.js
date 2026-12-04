@@ -1,9 +1,10 @@
-// Progress persistence. Only the chosen option ids are kept — no name, no result, no personal data —
+// Progress persistence. Only the chosen identity mode and option ids are kept — no name, no result, no personal data —
 // and only in sessionStorage, so everything disappears when the tab is closed.
 // Anything read back is treated as untrusted: size-limited, schema-checked and re-validated against
 // the real question list. Results are never stored; they are always recomputed from the answers.
 
 import { QUIZZES, QUIZ_KEYS } from './questions.js';
+import { isMode } from './flow.js';
 
 export const STORAGE_KEY = 'devquest-wrapped:v1';
 export const MAX_STORED_BYTES = 2048;
@@ -38,13 +39,14 @@ export function parseStoredState(raw) {
   if (!isPlainObject(data) || data.v !== 1 || !isPlainObject(data.answers)) return emptyState();
   const state = emptyState();
   for (const key of QUIZ_KEYS) state[key] = cleanAnswers(key, data.answers[key]);
+  if (isMode(data.mode)) state.mode = data.mode; // unknown modes are dropped
   return state;
 }
 
 export function serializeState(state) {
   const answers = {};
   for (const key of QUIZ_KEYS) answers[key] = cleanAnswers(key, state?.[key]);
-  return JSON.stringify({ v: 1, answers });
+  return JSON.stringify(isMode(state?.mode) ? { v: 1, mode: state.mode, answers } : { v: 1, answers });
 }
 
 /** Thin wrapper around a Storage object (injectable for tests). All failures are swallowed. */

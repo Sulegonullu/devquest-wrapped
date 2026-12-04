@@ -61,3 +61,68 @@ test('wrapLines breaks very long words and fitText truncates when needed', () =>
   assert.equal(fit.lines.length, 2);
   assert.ok(fit.lines[1].endsWith('…'));
 });
+
+// ---------- single-identity cards ----------
+import { cardKind } from '../js/card.js';
+import { fileNameFor, isInAppBrowser, isIOS } from '../js/export.js';
+
+test('single player / developer cards: no overlaps, inside the frame, no overflow', () => {
+  const cases = [
+    ...PLAYER_PERSONALITIES.map((p) => ({ player: p.id, playerMatch: 100 })),
+    ...DEVELOPER_PERSONALITIES.map((d) => ({ developer: d.id, developerMatch: 3 })),
+  ];
+  for (const base of cases)
+    for (const name of names) {
+      const ops = layoutCard({ ...base, name }, measure);
+      assert.deepEqual(findOverlaps(ops), [], JSON.stringify(base));
+      for (const op of ops.filter((o) => o.box)) {
+        const { x, y, w, h } = op.box;
+        assert.ok(x >= 40 && y >= 40 && x + w <= CARD_WIDTH - 40 && y + h <= CARD_HEIGHT - 40, `${op.role ?? op.type} outside frame`);
+      }
+      for (const op of ops.filter((o) => o.type === 'text'))
+        for (const line of op.lines) assert.ok(measure(line, op.font) <= op.box.w + 0.01, `overflow: ${line}`);
+    }
+});
+
+test('three card types contain exactly the right identities and the community branding', () => {
+  const text = (ops) => ops.filter((o) => o.lines).flatMap((o) => o.lines).join(' ') + ' ' + ops.filter((o) => o.text).map((o) => o.text).join(' ');
+  const p = text(layoutCard({ player: 'cozy' }, measure));
+  assert.ok(p.includes('PLAYER IDENTITY') && p.includes('COZY') && !p.includes('DEVELOPER IDENTITY'));
+  const d = text(layoutCard({ developer: 'architect' }, measure));
+  assert.ok(d.includes('DEVELOPER IDENTITY') && d.includes('ARCHITECT') && !d.includes('PLAYER IDENTITY'));
+  const b = text(layoutCard({ player: 'cozy', developer: 'architect' }, measure));
+  assert.ok(b.includes('PLAYER IDENTITY') && b.includes('DEVELOPER IDENTITY'));
+  for (const t of [p, d, b]) {
+    for (const s of ['WRAPPED 2026', 'DEVQUEST', 'OYUN GELİŞTİRME TOPLULUĞU', 'PLAY. CREATE. REPEAT.']) assert.ok(t.includes(s), s);
+  }
+  assert.equal(layoutCard({ player: 'cozy' }, measure).filter((o) => o.type === 'stage').length, 1);
+  assert.equal(layoutCard({ player: 'cozy', developer: 'architect' }, measure).filter((o) => o.type === 'stage').length, 2);
+});
+
+test('cardKind validates every combination', () => {
+  assert.equal(cardKind({ player: 'explorer' }), 'player');
+  assert.equal(cardKind({ developer: 'wizard' }), 'developer');
+  assert.equal(cardKind({ player: 'explorer', developer: 'wizard' }), 'both');
+  assert.equal(cardKind({ player: 'explorer', developer: undefined }), 'player');
+  for (const bad of [{ player: 'wizard' }, { developer: 'explorer' }, { player: 'explorer', developer: 'x' }, { player: '' }, { developer: '__proto__' }]) {
+    assert.throws(() => cardKind(bad), /INVALID_CARD_DATA/);
+  }
+});
+
+test('export file names are clear and built only from whitelisted ids', () => {
+  assert.equal(fileNameFor({ player: 'explorer' }), 'devquest-wrapped-2026-player-explorer.png');
+  assert.equal(fileNameFor({ developer: 'bughunter' }), 'devquest-wrapped-2026-developer-bughunter.png');
+  assert.equal(fileNameFor({ player: 'explorer', developer: 'bughunter' }), 'devquest-wrapped-2026-explorer-bughunter.png');
+  assert.throws(() => fileNameFor({ player: '../../etc/passwd' }));
+  assert.throws(() => fileNameFor({ developer: 'bughunter"><script>' }));
+});
+
+test('platform hints for mobile download behaviour', () => {
+  assert.equal(isInAppBrowser('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) ... Instagram 300.0.0'), true);
+  assert.equal(isInAppBrowser('Mozilla/5.0 (Linux; Android 14) ... [FB_IAB/FB4A;FBAV/450.0]'), true);
+  assert.equal(isInAppBrowser('Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131 Mobile Safari/537.36'), false);
+  assert.equal(isIOS('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)'), true);
+  assert.equal(isIOS('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 5), true);
+  assert.equal(isIOS('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 0), false);
+  assert.equal(isIOS('Mozilla/5.0 (Windows NT 10.0; Win64; x64)'), false);
+});

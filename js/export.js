@@ -1,8 +1,7 @@
 // PNG export of the result card: wait for fonts → render the dedicated card canvas off-screen →
 // verify size → encode PNG → verify signature → download (or share). Errors become friendly messages.
 
-import { renderCard, CARD_WIDTH, CARD_HEIGHT } from './card.js';
-import { PLAYER_BY_ID, DEVELOPER_BY_ID } from './personalities.js';
+import { renderCard, cardKind, CARD_WIDTH, CARD_HEIGHT } from './card.js';
 
 export class ExportError extends Error {
   constructor(code) {
@@ -19,6 +18,7 @@ const MESSAGES = {
   ENCODE: 'PNG dosyası oluşturulamadı. Lütfen tekrar dene.',
   DATA: 'Sonuçların eksik görünüyor. Testleri tamamlayıp tekrar dene.',
   SHARE: 'Paylaşım tamamlanamadı. Kartı indirip kendin paylaşabilirsin.',
+  CLIPBOARD: 'Kart panoya kopyalanamadı. Kartı indirip paylaşabilirsin.',
   UNKNOWN: 'Bir şeyler ters gitti. Lütfen tekrar dene.',
 };
 
@@ -45,7 +45,9 @@ export async function waitForFonts(timeoutMs = 8000) {
 
 /** Renders the export-only card on a fresh, detached canvas. */
 export function createCardCanvas(data) {
-  if (!Object.hasOwn(PLAYER_BY_ID, data?.player) || !Object.hasOwn(DEVELOPER_BY_ID, data?.developer)) {
+  try {
+    cardKind(data);
+  } catch {
     throw new ExportError('DATA');
   }
   const canvas = document.createElement('canvas');
@@ -83,8 +85,51 @@ export async function verifyPng(blob) {
 }
 
 export function fileNameFor(data) {
-  // ids come from the fixed whitelist, so the file name can't carry user input
-  return `devquest-wrapped-2026-${data.player}-${data.developer}.png`;
+  // ids come from the fixed whitelist (validated by cardKind), so the file name can't carry user input
+  const kind = cardKind(data);
+  if (kind === 'both') return `devquest-wrapped-2026-${data.player}-${data.developer}.png`;
+  return `devquest-wrapped-2026-${kind}-${data[kind]}.png`;
+}
+
+// ---------- platform hints (pure, UA passed in for testability) ----------
+
+/** In-app browsers of social apps often ignore downloads; we show the image so it can be long-pressed. */
+export function isInAppBrowser(ua = '') {
+  return /(Instagram|FBAN|FBAV|FB_IAB|Line\/|LinkedInApp|Snapchat|TikTok|musical_ly|BytedanceWebview|Twitter)/i.test(String(ua));
+}
+
+/** iPhone / iPad (incl. iPadOS that reports itself as Mac with touch). */
+export function isIOS(ua = '', maxTouchPoints = 0) {
+  return /iP(hone|od|ad)/.test(String(ua)) || (/Macintosh/.test(String(ua)) && maxTouchPoints > 1);
+}
+
+export function supportsDownloadAttribute() {
+  try {
+    return 'download' in HTMLAnchorElement.prototype;
+  } catch {
+    return false;
+  }
+}
+
+/** True when an image can be written to the clipboard (desktop "share" alternative). */
+export function canCopyImage() {
+  try {
+    return typeof ClipboardItem !== 'undefined' && typeof navigator.clipboard?.write === 'function' && window.isSecureContext;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Copies the PNG to the clipboard. Takes a promise so the clipboard write starts inside the click
+ * (Safari requires the ClipboardItem to be created synchronously in the user gesture).
+ */
+export async function copyImage(blobPromise) {
+  try {
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blobPromise })]);
+  } catch (err) {
+    throw err instanceof ExportError ? err : new ExportError('CLIPBOARD');
+  }
 }
 
 /** Full pipeline. Returns { blob, fileName, width, height, bytes }. */

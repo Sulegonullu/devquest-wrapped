@@ -27,7 +27,7 @@ test('no network calls, secrets or third-party URLs in the client', () => {
     assert.doesNotMatch(src, /https?:\/\//, `${f} references an external URL`);
     assert.doesNotMatch(src, /api[_-]?key|secret|token|password/i, `${f} mentions secrets`);
   }
-  for (const f of ['index.html', 'css/style.css', 'css/landing.css', 'css/quiz.css', 'css/result.css']) {
+  for (const f of ['index.html', 'css/style.css', 'css/landing.css', 'css/select.css', 'css/quiz.css', 'css/result.css']) {
     assert.doesNotMatch(read(f).replace(/http:\/\/www\.w3\.org\/2000\/svg/g, ''), /https?:\/\//, `${f} loads an external resource`);
   }
 });
@@ -113,9 +113,13 @@ test('CSP is minimal and identical everywhere (meta = server minus header-only d
   const headerOnly = (d) => d.startsWith('frame-ancestors');
   assert.equal(meta, CSP.split('; ').filter((d) => !headerOnly(d)).join('; '));
   const directives = Object.fromEntries(CSP.split('; ').map((d) => [d.split(' ')[0], d.split(' ').slice(1).join(' ')]));
-  assert.equal(directives['img-src'], "'self'");
+  // blob: is only for showing the locally generated card PNG in the save-image dialog
+  assert.equal(directives['img-src'], "'self' blob:");
   assert.equal(directives['connect-src'], "'none'", 'the app must not be able to make network requests');
-  assert.doesNotMatch(CSP, /data:|blob:|unsafe-|\*/);
+  assert.doesNotMatch(CSP, /data:|unsafe-|\*/);
+  for (const [name, value] of Object.entries(directives)) {
+    if (name !== 'img-src') assert.doesNotMatch(value, /blob:/, `${name} must not allow blob:`);
+  }
 });
 
 test('_headers enables HSTS for at least one year', () => {
